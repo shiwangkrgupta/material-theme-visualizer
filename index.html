@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <title>Material Theme Visualizer & Converter</title>
+    <script src="https://kit.fontawesome.com/d8cc7f47a5.js" crossorigin="anonymous"></script>
+    <style>
+        :root {
+            --font-family: system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            font-family: var(--font-family);
+            margin: 0;
+            padding: 20px;
+            background: var(--bg);
+            color: var(--text);
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            gap: 15px;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 24px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        button {
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            font-family: inherit;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: var(--on-primary);
+        }
+
+        .btn-secondary {
+            background-color: var(--secondary-container);
+            color: var(--on-secondary-container);
+        }
+
+        .btn-icon {
+            background: var(--secondary-container);
+            font-size: 24px;
+            padding: 4px;
+            border: 1px solid var(--outline);
+            border-radius: 30%;
+            color: var(--text);
+            
+        }
+        .btn-icon:hover{
+            background: var(--on-primary);
+        }
+        /* ===== GRID LAYOUT ===== */
+        #container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 18px;
+            border-radius: 16px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--card-border);
+            transition: 0.3s;
+        }
+
+        .card h2 {
+            margin-top: 0;
+            margin-bottom: 16px;
+            opacity: 0.9;
+            font-size: 18px;
+            border-bottom: 1px solid var(--card-border);
+            padding-bottom: 8px;
+        }
+
+        .color-box {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            background: var(--box-bg);
+            border-radius: 8px;
+            margin: 6px 0;
+            border: 1px solid var(--box-border);
+            font-size: 14px;
+        }
+
+        .color-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .color-name {
+            font-weight: 600;
+        }
+
+        .color-hex {
+            font-size: 11px;
+            opacity: 0.7;
+            font-family: monospace;
+        }
+
+        .swatch {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header">
+        <h1>Material Theme Visualizer</h1>
+        <div class="controls">
+            <input type="file" id="fileInput" accept=".json" />
+
+            <button class="btn-secondary" onclick="document.getElementById('fileInput').click()">
+                <i class="fa-solid fa-upload"></i> Upload JSON
+            </button>
+
+            <button class="btn-secondary" onclick="downloadJs()">
+                <i class="fa-solid fa-download"></i> Download JS
+            </button>
+
+            <div id="themeToggle" class="btn-icon"><i class="fa-regular fa-moon" style="color: #4f7a9c;"></i></div>
+        </div>
+    </div>
+
+    <div id="container"></div>
+
+    <script>
+        // Default Data (Fallback if nothing is uploaded)
+        const defaultLight = {
+            primary: "#29638A", onPrimary: "#FFFFFF", primaryContainer: "#CBE6FF", onPrimaryContainer: "#014B71",
+            secondary: "#50606F", onSecondary: "#FFFFFF", secondaryContainer: "#D4E4F6", onSecondaryContainer: "#394856",
+            tertiary: "#66587B", onTertiary: "#FFFFFF", tertiaryContainer: "#ECDCFF", onTertiaryContainer: "#4D4162",
+            error: "#BA1A1A", onError: "#FFFFFF", errorContainer: "#FFDAD6", onErrorContainer: "#93000A",
+            background: "#F7F9FF", onBackground: "#181C20",
+            surface: "#F7F9FF", onSurface: "#181C20",
+            surfaceVariant: "#DEE3EA", onSurfaceVariant: "#41474D",
+            outline: "#72787E", outlineVariant: "#C1C7CE",
+            shadow: "#000000", scrim: "#000000",
+            inverseSurface: "#2D3135", inverseOnSurface: "#EEF1F6", inversePrimary: "#97CCF9",
+            primaryFixed: "#CBE6FF", onPrimaryFixed: "#001E30", primaryFixedDim: "#97CCF9", onPrimaryFixedVariant: "#014B71",
+            secondaryFixed: "#D4E4F6", onSecondaryFixed: "#0C1D29", secondaryFixedDim: "#B8C8D9", onSecondaryFixedVariant: "#394856",
+            tertiaryFixed: "#ECDCFF", onTertiaryFixed: "#211634", tertiaryFixedDim: "#D0BFE8", onTertiaryFixedVariant: "#4D4162",
+            surfaceDim: "#D7DADF", surfaceBright: "#F7F9FF",
+            surfaceContainerLowest: "#FFFFFF", surfaceContainerLow: "#F1F4F9",
+            surfaceContainer: "#EBEEF3", surfaceContainerHigh: "#E5E8ED", surfaceContainerHighest: "#E0E3E8"
+        };
+
+        const defaultDark = {
+            primary: "#97CCF9", onPrimary: "#003450", primaryContainer: "#014B71", onPrimaryContainer: "#CBE6FF",
+            secondary: "#B8C8D9", onSecondary: "#22323F", secondaryContainer: "#394856", onSecondaryContainer: "#D4E4F6",
+            tertiary: "#D0BFE8", onTertiary: "#362B4A", tertiaryContainer: "#4D4162", onTertiaryContainer: "#ECDCFF",
+            error: "#FFB4AB", onError: "#690005", errorContainer: "#93000A", onErrorContainer: "#FFDAD6",
+            background: "#101417", onBackground: "#E0E3E8",
+            surface: "#101417", onSurface: "#E0E3E8",
+            surfaceVariant: "#41474D", onSurfaceVariant: "#C1C7CE",
+            outline: "#8B9198", outlineVariant: "#41474D",
+            shadow: "#000000", scrim: "#000000",
+            inverseSurface: "#E0E3E8", inverseOnSurface: "#2D3135", inversePrimary: "#29638A",
+            primaryFixed: "#CBE6FF", onPrimaryFixed: "#001E30", primaryFixedDim: "#97CCF9", onPrimaryFixedVariant: "#014B71",
+            secondaryFixed: "#D4E4F6", onSecondaryFixed: "#0C1D29", secondaryFixedDim: "#B8C8D9", onSecondaryFixedVariant: "#394856",
+            tertiaryFixed: "#ECDCFF", onTertiaryFixed: "#211634", tertiaryFixedDim: "#D0BFE8", onTertiaryFixedVariant: "#4D4162",
+            surfaceDim: "#101417", surfaceBright: "#363A3E",
+            surfaceContainerLowest: "#0B0F12", surfaceContainerLow: "#181C20",
+            surfaceContainer: "#1C2024", surfaceContainerHigh: "#262A2E", surfaceContainerHighest: "#313539"
+        };
+
+        // State
+        let currentLight = { ...defaultLight };
+        let currentDark = { ...defaultDark };
+        let isDark = false;
+
+        // Visualizer Grouping
+        const groups = {
+            Primary: ["primary", "onPrimary", "primaryContainer", "onPrimaryContainer"],
+            Secondary: ["secondary", "onSecondary", "secondaryContainer", "onSecondaryContainer"],
+            Tertiary: ["tertiary", "onTertiary", "tertiaryContainer", "onTertiaryContainer"],
+            Error: ["error", "onError", "errorContainer", "onErrorContainer"],
+            Background: ["background", "onBackground"],
+            Surface: ["surface", "onSurface", "surfaceVariant", "onSurfaceVariant"],
+            Outline: ["outline", "outlineVariant"],
+            Misc: ["shadow", "scrim"],
+            Inverse: ["inverseSurface", "inverseOnSurface", "inversePrimary"],
+            "Primary Fixed": ["primaryFixed", "onPrimaryFixed", "primaryFixedDim", "onPrimaryFixedVariant"],
+            "Secondary Fixed": ["secondaryFixed", "onSecondaryFixed", "secondaryFixedDim", "onSecondaryFixedVariant"],
+            "Tertiary Fixed": ["tertiaryFixed", "onTertiaryFixed", "tertiaryFixedDim", "onTertiaryFixedVariant"],
+            "Surface Levels": [
+                "surfaceDim", "surfaceBright", "surfaceContainerLowest",
+                "surfaceContainerLow", "surfaceContainer",
+                "surfaceContainerHigh", "surfaceContainerHighest"
+            ],
+        };
+
+        // --- Core Logic ---
+
+        function getColor(key) {
+            return isDark ? (currentDark[key] || "#000000") : (currentLight[key] || "#FFFFFF");
+        }
+
+        function render() {
+            const container = document.getElementById("container");
+            container.innerHTML = "";
+
+            // Update CSS Variables for UI
+            const bg = isDark ? "#0D1114" : "#FFFFFF";
+            const text = isDark ? "#E0E3E8" : "#111";
+            const cardBg = isDark ? "#161A1E" : "#F1F4F9";
+            const cardBorder = isDark ? "#2A2F33" : "#D3D7DC";
+
+            document.documentElement.style.setProperty("--bg", bg);
+            document.documentElement.style.setProperty("--text", text);
+            document.documentElement.style.setProperty("--card-bg", cardBg);
+            document.documentElement.style.setProperty("--card-border", cardBorder);
+            document.documentElement.style.setProperty("--box-bg", isDark ? "#1F2327" : "#FFFFFF");
+            document.documentElement.style.setProperty("--box-border", isDark ? "#33383D" : "#E2E5E9");
+
+            // Update button styles to reflect theme primary
+            document.documentElement.style.setProperty("--primary", getColor('primary'));
+            document.documentElement.style.setProperty("--on-primary", getColor('onPrimary'));
+            document.documentElement.style.setProperty("--secondary-container", getColor('secondaryContainer'));
+            document.documentElement.style.setProperty("--on-secondary-container", getColor('onSecondaryContainer'));
+            document.documentElement.style.setProperty("--outline", getColor('outline'));
+
+            Object.entries(groups).forEach(([groupName, keys]) => {
+                const card = document.createElement("div");
+                card.className = "card";
+
+                const title = document.createElement("h2");
+                title.textContent = groupName;
+                card.appendChild(title);
+
+                keys.forEach(key => {
+                    const colorValue = getColor(key);
+                    if (!colorValue) return;
+
+                    const box = document.createElement("div");
+                    box.className = "color-box";
+
+                    const info = document.createElement("div");
+                    info.className = "color-info";
+
+                    const name = document.createElement("span");
+                    name.className = "color-name";
+                    name.textContent = key;
+
+                    const hex = document.createElement("span");
+                    hex.className = "color-hex";
+                    hex.textContent = colorValue.toUpperCase();
+
+                    info.appendChild(name);
+                    info.appendChild(hex);
+
+                    const swatch = document.createElement("div");
+                    swatch.className = "swatch";
+                    swatch.style.background = colorValue;
+
+                    box.appendChild(info);
+                    box.appendChild(swatch);
+                    card.appendChild(box);
+                });
+
+                container.appendChild(card);
+            });
+        }
+
+        // --- Event Handlers ---
+
+        document.getElementById("themeToggle").onclick = () => {
+            isDark = !isDark;
+            document.getElementById("themeToggle")
+                .innerHTML = isDark ?
+                    '<i class="fa-regular fa-sun" style="color: #FFD43B;"></i>'
+                    : '<i class="fa-regular fa-moon" style="color: #4f7a9c;"></i>';
+            render();
+        };
+
+        document.getElementById("fileInput").addEventListener("change", function (e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const json = JSON.parse(e.target.result);
+
+                    // Check structure
+                    if (json.schemes && json.schemes.light && json.schemes.dark) {
+                        currentLight = json.schemes.light;
+                        currentDark = json.schemes.dark;
+                        alert("Theme loaded successfully!");
+                        render();
+                    } else {
+                        alert("Invalid Material Theme JSON format. Missing schemes.light or schemes.dark");
+                    }
+                } catch (err) {
+                    alert("Error parsing JSON file.");
+                    console.error(err);
+                }
+            };
+            reader.readAsText(file);
+        });
+
+        function downloadJs() {
+            let output = `// Converted from Material Theme Builder\n\n`;
+            output += `export const getThemeColors = (isDark) => ({\n`;
+
+            // Merge keys from both to ensure we get everything, though usually they match
+            const allKeys = new Set([...Object.keys(currentLight), ...Object.keys(currentDark)]);
+
+            const lines = [];
+
+            allKeys.forEach(key => {
+                const lVal = currentLight[key];
+                const dVal = currentDark[key];
+
+                if (!lVal) return; // Skip if missing in light (base)
+
+                // If values are the same, output static string, else output ternary
+                if (lVal === dVal) {
+                    lines.push(`    ${key}: "${lVal}"`);
+                } else {
+                    // Handle cases where dark might be missing but light exists
+                    const darkValSafe = dVal || lVal;
+                    lines.push(`    ${key}: isDark ? "${darkValSafe}" : "${lVal}"`);
+                }
+            });
+
+            output += lines.join(",\n");
+            output += `\n});\n`;
+
+            const blob = new Blob([output], { type: "text/javascript" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "themeColors.js";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // Initial Render
+        render();
+    </script>
+
+</body>
+
+</html>
